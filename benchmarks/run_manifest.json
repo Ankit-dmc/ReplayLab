@@ -1,0 +1,36 @@
+{
+  "engine": "1.0",
+  "python": "3.12.14",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "fixtures": {
+    "conflict": "c81687285429bd4d618b929e262a2fae4e651834986442cca4799543d7d15001",
+    "last-item": "070115bf309beb2702b2104c36abab0e103a7d03aaac2a7f2ec45e4f32e57390",
+    "lost-ack": "455f678de6e5a7b9aa5310d98ca5fe5c8c1dec402d51092905678c3209462f8f",
+    "lost-update": "0894bac678e23ca7728eb448b4abe3168e5117dbd12632f6faa453a318d25d6a",
+    "out-of-order": "29d4525eccc90491d1b637c5bc3b58df69889765e325a7554c09f5b20c6ef2db",
+    "partial": "667a36b30c61acb3d0971f314de2b5fb2bd0d0109f90ca97d6f2dd8c7db2816b"
+  },
+  "budget": 20
+}
