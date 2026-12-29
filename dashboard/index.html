@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReplayLab • Execution inspector</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1017;color:#edf2fc;font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;margin:0}main{max-width:1180px;margin:auto;padding:26px 4%}header,nav,.row,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #28313f;padding-bottom:17px}strong{font-size:21px;letter-spacing:-.7px}i{color:#75e4ca;font-style:normal}small,label,footer{color:#a5b2c7;font-size:13px}h1{font-size:30px;letter-spacing:-1px;margin:24px 0 2px}h2{font-size:17px;margin:0 0 8px}p{margin:4px 0 12px;color:#afbdd2}button,select,input{display:block;background:#192231;color:inherit;padding:9px 12px;border:1px solid #354359;border-radius:7px;font:inherit;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#68d4c0}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #89b4ff;outline-offset:2px}form{align-items:end;margin:20px 0}label{min-width:0}label>*{color:white;margin-top:5px;font-size:15px}input{width:95px}#go{background:#83e8ce;color:#09291f;font-weight:650}section{padding:20px;background:linear-gradient(115deg,#151d2a,#121822);border:1px solid #2a3546;border-radius:12px;min-width:0;margin-bottom:16px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.bad{color:#ff998e}.good{color:#80e4c9}b{font-weight:600}.lane{display:grid;gap:5px;align-items:center;min-width:510px;margin:6px 0}.lane button{font:13px ui-monospace,monospace;padding:11px 3px;background:#223449;color:#b8d9ff}.lane .chosen{background:#92bfff;color:#091626}.lane .fail{box-shadow:0 0 0 2px #ff998e}#lanes{overflow:auto;padding:4px 3px 10px;margin-bottom:10px}code,pre{font:13px/1.7 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}pre{padding:12px;border-radius:6px;background:#0b1018;min-height:50px}nav{justify-content:space-between}#status{margin:12px 0;color:#bdc9dd}meter{accent-color:#7ee1c7;width:100%}.plot{display:grid;grid-template-columns:105px 1fr 56px;align-items:center;gap:10px;margin-top:10px}.bar{background:#273344;border-radius:5px;overflow:hidden}.bar div{height:9px;background:#8fb6fa}footer{margin-bottom:25px}@media(max-width:700px){.pair{display:block}section{padding:14px}h1{font-size:25px}form{gap:8px}.plot{grid-template-columns:85px 1fr 50px}}
+</style>
+<main><header><strong><i>↳</i> ReplayLab</strong><small id="env">LOCAL ENGINE &nbsp; / &nbsp; 1.0</small></header>
+<h1>Execution inspector</h1><p id="desc">Select a scenario to inspect its execution.</p>
+<form id="config"><label>Scenario<select id="scenario"></select></label><label>Scheduler<select id="mode"><option>systematic</option><option>fixed</option><option>random</option></select></label><label>Schedules<input id="limit" type="number" min="1" max="20" value="20" required></label><label>Seed<input id="seed" type="number" value="17" required></label><button id="go">Run comparison →</button></form>
+<div id="status" role="status">Loading scenarios…</div>
+<div id="view" hidden><div class="pair" id="cards"></div>
+<section><nav><h2>Event timeline</h2><div class="row"><button id="prev" aria-label="Previous event">←</button><code id="pos"></code><button id="next" aria-label="Next event">→</button><button id="verify">Verify replay</button></div></nav><div id="lanes"></div><small id="hint"></small></section>
+<div class="pair" id="detail"></div>
+<section><h2>Stored benchmark</h2><p>Violating schedules in the buggy fixture · independent of the controls above</p><div id="chart"></div></section></div><footer>ReplayLab &nbsp; / &nbsp; Ankit Rawat &nbsp; · &nbsp; Synthetic state only</footer></main>
+<script>
+const snapshot=null;
+const el=id=>document.getElementById(id),fields=['scenario','mode','limit','seed'];
+let catalog,data,step=0;
+async function request(url,options){
+ const res=await fetch(url,options),value=await res.json();
+ if(!res.ok)throw Error(value.error);return value
+}
+function render(){
+ const t=data.buggy.trace,events=t.events;
+ el('pos').textContent=(step+1)+' / '+events.length;
+ el('prev').disabled=!step;el('next').disabled=step===events.length-1;
+ const row=(name,cells)=>'<div class="lane" style="grid-template-columns:65px repeat('+events.length+',minmax(68px,1fr))"><small>'+name+'</small>'+cells.join('')+'</div>';
+ el('lanes').innerHTML=row('Virtual',events.map(e=>'<code>#'+e.event+' · t'+e.time+'</code>'))+t.scenario.actors.map(a=>row('Actor '+a.id,events.map((e,j)=>a.id===e.actor?'<button data-i="'+j+'" class="'+(step===j?'chosen ':'')+(t.failure?.event===j+1?'fail':'')+'">'+e.phase+'</button>':'<span></span>'))).join('');
+ el('lanes').querySelectorAll('button').forEach(b=>b.onclick=()=>{step=+b.dataset.i;render()});
+ el('hint').textContent='Buggy trace · '+(t.failure?'First violation at #'+t.failure.event+' — '+t.failure.message:'No violation on selected path');
+ el('detail').innerHTML=['buggy','fixed'].map(v=>{
+ const e=data[v].trace.events[step];
+ if(!e)return '<section><h2>Corrected</h2>Path ended earlier</section>';
+ const changes=Object.entries(e.diff).map(([k,[a,b]])=>k+'   '+JSON.stringify(a)+' → '+JSON.stringify(b)).join('\n');
+ return '<section><h2>'+(v==='buggy'?'Buggy':'Corrected')+' · #'+e.event+'</h2><code>'+e.attempt+' / '+e.phase+' → '+e.outcome+(e.fault?' · '+e.fault:'')+'</code><pre>'+(changes||'No state change')+'</pre>'+Object.entries(e.checks).map(([k,ok])=>'<code class="'+(ok?'good':'bad')+'">'+k+' '+(ok?'PASS':'FAIL')+'</code> ').join('')+'</section>'
+ }).join('')
+}
+async function run(ev){
+ ev?.preventDefault();el('view').hidden=true;el('status').textContent='Exploring…';el('go').disabled=true;
+ try{
+ const q=Object.fromEntries(fields.map(k=>[k,el(k).value]));
+ data=snapshot?snapshot.runs[q.scenario][q.mode]:await request('/api/run?'+new URLSearchParams(q));
+ el('desc').textContent=catalog.scenarios[q.scenario];
+ el('cards').innerHTML=['buggy','fixed'].map(v=>{
+ let r=data[v];return '<section><h2>'+(v==='buggy'?'Buggy fixture':'Corrected reference')+'</h2><strong class="'+(r.violations?'bad':'good')+'">'+r.violations+' / '+r.count+' violations</strong><br><small>'+r.distinct+' states · path '+r.index+' · '+r.trace.status+' · faults '+r.trace.hits.reduce((a,b)=>a+b,0)+'/'+r.trace.hits.length+'</small></section>'
+ }).join('');
+ const cuts=[...new Set([...data.buggy.cuts,...data.fixed.cuts])];
+ el('status').textContent=cuts.length?'Truncated by '+cuts.join(', '):'Showing '+q.mode+' results · '+q.scenario;
+ el('chart').innerHTML=catalog.results.filter(r=>r.scenario===q.scenario&&r.variant==='buggy').map(r=>'<div class="plot">'+r.mode+'<div class="bar"><div style="width:'+100*r.violations/r.schedules+'%"></div></div><code>'+r.violations+'/'+r.schedules+'</code></div>').join('')||'No stored results. Run benchmark first.';
+ step=(data.buggy.trace.failure?.event||1)-1;render();el('view').hidden=false
+ }catch(e){el('status').textContent=e.message}finally{el('go').disabled=false}
+}
+el('config').onsubmit=run;
+el('prev').onclick=()=>{step--;render()};el('next').onclick=()=>{step++;render()};
+el('verify').onclick=async()=>{
+ if(snapshot){step=0;render();el('status').textContent='Recorded trace rewound. Use the server for fresh verification.';return}
+ try{await request('/api/replay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data.buggy.trace)});el('status').textContent='Replay verified · identical canonical trace';step=0;render()}catch(e){el('status').textContent=e.message}
+};
+(async()=>{
+ try{
+ catalog=snapshot?snapshot.catalog:await request('/api/catalog');
+ if(snapshot){el('env').textContent='OFFLINE RECORDING';el('limit').disabled=el('seed').disabled=true;el('go').textContent='Load recording';el('verify').textContent='Rewind'}
+ Object.keys(catalog.scenarios).forEach(k=>el('scenario').add(new Option(k,k)));el('scenario').value='last-item';await run()
+ }catch(e){el('status').textContent=e.message}
+})();
+</script></html>
