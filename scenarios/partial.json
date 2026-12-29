@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "partial",
+  "description": "Delivery service fails after a charge.",
+  "actors": [
+    {
+      "id": "A",
+      "steps": [
+        {
+          "tool": "charge",
+          "id": "A1",
+          "value": 500
+        },
+        {
+          "tool": "deliver",
+          "id": "A2",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "allowed": [
+    "charge",
+    "deliver"
+  ],
+  "initial": {
+    "stock": 1,
+    "count": 0,
+    "version": 0
+  },
+  "faults": [
+    {
+      "operation": "A2",
+      "attempt": 1,
+      "kind": "unavailable"
+    }
+  ],
+  "bounds": {
+    "events": 32,
+    "depth": 32,
+    "branches": 512,
+    "schedules": 20,
+    "seconds": 10,
+    "attempts": 2
+  },
+  "invariants": [
+    "settled",
+    "balance",
+    "progress"
+  ],
+  "expected": {
+    "buggy": "violation",
+    "fixed": "pass"
+  },
+  "seed": 17
+}

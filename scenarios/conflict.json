@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "conflict",
+  "description": "Cancellation competes with shipment.",
+  "actors": [
+    {
+      "id": "A",
+      "steps": [
+        {
+          "tool": "cancel",
+          "id": "A1",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "steps": [
+        {
+          "tool": "ship",
+          "id": "B1",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "allowed": [
+    "cancel",
+    "ship"
+  ],
+  "initial": {
+    "stock": 1,
+    "count": 0,
+    "version": 0
+  },
+  "faults": [],
+  "bounds": {
+    "events": 32,
+    "depth": 32,
+    "branches": 512,
+    "schedules": 20,
+    "seconds": 10,
+    "attempts": 2
+  },
+  "invariants": [
+    "exclusive",
+    "progress"
+  ],
+  "expected": {
+    "buggy": "violation",
+    "fixed": "pass"
+  },
+  "seed": 17
+}

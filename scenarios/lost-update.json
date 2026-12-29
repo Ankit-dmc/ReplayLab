@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "lost-update",
+  "description": "Two editors increment the same counter.",
+  "actors": [
+    {
+      "id": "A",
+      "steps": [
+        {
+          "tool": "increment",
+          "id": "A1",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "steps": [
+        {
+          "tool": "increment",
+          "id": "B1",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "allowed": [
+    "increment"
+  ],
+  "initial": {
+    "stock": 1,
+    "count": 0,
+    "version": 0
+  },
+  "faults": [],
+  "bounds": {
+    "events": 32,
+    "depth": 32,
+    "branches": 512,
+    "schedules": 20,
+    "seconds": 10,
+    "attempts": 2
+  },
+  "invariants": [
+    "increments",
+    "progress"
+  ],
+  "expected": {
+    "buggy": "violation",
+    "fixed": "pass"
+  },
+  "seed": 17
+}
